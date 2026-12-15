@@ -1,0 +1,59 @@
+name: Build Android preview
+
+on:
+  push:
+    branches: [build/android-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare the Expo project
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npx expo prebuild --platform android --no-install
+      - name: Install Android build dependencies
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      - name: Bundle the app and compile release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Check packaged app before local signing
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          unzip -tqq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/files.txt"
+          grep -Fx assets/index.android.bundle "$RUNNER_TEMP/files.txt"
+          grep -F lib/arm64-v8a/libreactnative.so "$RUNNER_TEMP/files.txt"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
+          grep "package: name='xyz.cairnfinance.mobile'" "$RUNNER_TEMP/package.txt"
+          if grep -q application-debuggable "$RUNNER_TEMP/package.txt"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cairn-android
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 3
