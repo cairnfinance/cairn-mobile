@@ -40,8 +40,12 @@ jobs:
       - name: Bundle the app and compile release APK
         working-directory: android
         run: |
+          # Use the runner's installed JDK 17 for the React Native plugin.
+          test -x "$JAVA_HOME_17_X64/bin/javac"
+          echo "org.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME" >> gradle.properties
+          sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' ../node_modules/@react-native/gradle-plugin/settings.gradle.kts
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+          ./gradlew :app:assembleRelease --info --no-daemon --max-workers=3 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
       - name: Check packaged app before local signing
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
