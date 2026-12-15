@@ -1,0 +1,144 @@
+name: Publish Android APK
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Keep releases in push order, including bursts of commits.
+concurrency:
+  group: cairn-android-releases
+  queue: max
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      code: ${{ steps.version.outputs.code }}
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test the app
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run typecheck
+          npm test
+      - name: Set Android version and generate native project
+        id: version
+        run: |
+          # The original standalone preview used versionCode 1.
+          code=$((GITHUB_RUN_NUMBER + 1))
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          node - "$code" <<'NODE'
+          const fs = require('node:fs');
+          const config = require('./app.json');
+          const code = Number(process.argv[2]);
+          config.expo.android.versionCode = code;
+          config.expo.version += '-preview.' + code;
+          fs.writeFileSync('app.json', JSON.stringify(config, null, 2));
+          NODE
+          npx expo prebuild --platform android --no-install
+      - name: Install Android build dependencies
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" "cmake;3.22.1"
+      - name: Compile standalone release
+        working-directory: android
+        run: |
+          # Use the installed JDK instead of resolving one through Foojay.
+          test -x "$JAVA_HOME_17_X64/bin/javac"
+          sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' ../node_modules/@react-native/gradle-plugin/settings.gradle.kts
+          chmod +x gradlew
+          build() {
+            ./gradlew :app:assembleRelease --no-daemon --max-workers=3 \
+              -Porg.gradle.java.installations.paths="$JAVA_HOME_17_X64,$JAVA_HOME" \
+              -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 \
+              -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+          }
+          # Retry transient dependency download failures.
+          build || { sleep 15; build; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-build
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: android-release
+    permissions:
+      contents: write
+    env:
+      CODE: ${{ needs.build.outputs.code }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: android-build
+      - name: Sign with the original Cairn preview key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/cairn.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$key" --ks-key-alias cairn-preview --ks-pass env:STORE_PASS \
+            --v4-signing-enabled false --out Cairn.apk app-release.apk
+      - name: Verify signature, package, embedded app and version
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify --verbose --print-certs Cairn.apk > signature.txt
+          grep -F 'certificate SHA-256 digest: eb95831076dabe7cb11fc0e1b6c16a71b7acba6fa98eab22aab10ac5d8ac5758' signature.txt
+          "$tools/zipalign" -c -P 16 4 Cairn.apk
+          "$tools/aapt" dump badging Cairn.apk > package.txt
+          grep -F "package: name='xyz.cairnfinance.mobile' versionCode='$CODE'" package.txt
+          if grep -q application-debuggable package.txt; then exit 1; fi
+          unzip -tqq Cairn.apk
+          unzip -Z1 Cairn.apk > files.txt
+          grep -Fx assets/index.android.bundle files.txt
+          grep -Fx lib/arm64-v8a/libreactnative.so files.txt
+          sha256sum Cairn.apk > Cairn.apk.sha256
+      - name: Publish a versioned release and keep the newest build available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-$CODE"
+          # A rerun must never replace a published APK or roll back the latest link.
+          if gh release view "$tag" --json isDraft,targetCommitish > existing.json; then
+            jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' existing.json
+            if jq -e '.isDraft == false' existing.json; then exit 0; fi
+            gh release upload "$tag" Cairn.apk Cairn.apk.sha256 --clobber
+          else
+            gh release create "$tag" Cairn.apk Cairn.apk.sha256 --draft --target "$GITHUB_SHA" \
+              --title "Cairn for Android · Build $CODE" \
+              --notes "Download Cairn.apk and open it on Android to install or update the standalone preview. Sample baskets use illustrative amounts. Waitlist submissions go to Cairn’s live service. Built from $GITHUB_SHA."
+          fi
+          newest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName \
+            --jq '[.[].tagName | select(test("^android-[0-9]+$")) | split("-")[1] | tonumber] | max // 0')
+          latest=true
+          if (( newest > CODE )); then latest=false; fi
+          gh release edit "$tag" --draft=false --latest="$latest"
