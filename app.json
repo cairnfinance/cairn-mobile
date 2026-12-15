@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Cairn",
+    "slug": "cairn-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F7FC",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "xyz.cairnfinance.mobile"
+    },
+    "android": {
+      "package": "xyz.cairnfinance.mobile"
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-asset",
+      "expo-image"
+    ]
+  }
+}
