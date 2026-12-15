@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       CI: '1'
@@ -35,7 +35,8 @@ jobs:
           npm test
           npx expo prebuild --platform android --no-install
       - name: Install Android build dependencies
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" "cmake;3.22.1"
       - name: Bundle the app and compile release APK
         working-directory: android
         run: |
