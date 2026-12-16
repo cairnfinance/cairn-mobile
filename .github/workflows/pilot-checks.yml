@@ -1,0 +1,30 @@
+name: Check isolated Testnet pilot
+
+on:
+  push:
+    branches: [main]
+    paths: ['pilot/**', '.github/workflows/pilot-checks.yml']
+  pull_request:
+    paths: ['pilot/**', '.github/workflows/pilot-checks.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: pilot
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: pilot/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test

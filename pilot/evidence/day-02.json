@@ -1,0 +1,61 @@
+{
+  "observedAt": "2026-12-16T19:37:56.279Z",
+  "identity": {
+    "fromLedger": 6285243,
+    "throughLedger": 6285244,
+    "basketId": 2,
+    "vault": "CC7M3FR6WNBV4O24L5P42Q4I7JZ4QGPSNLM27LCZZHMA4C2D4BMS5IZ4",
+    "share": "CDG2OT5S2RLDKXXW54TK4F4YQRXSQB2NZH77A74XUMCC2BPDKZG6KIT4",
+    "assets": [
+      "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+    ],
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "decimals": [
+      7,
+      7
+    ],
+    "shareDecimals": 7
+  },
+  "seed": {
+    "fromLedger": 6285244,
+    "throughLedger": 6285244,
+    "xlm": "20.0000000",
+    "testUSDC": "10.0000000",
+    "supply": "20.0000000",
+    "perShare": [
+      "1.0000000",
+      "0.5000000"
+    ],
+    "action": "already seeded"
+  },
+  "quote": {
+    "mode": "read-only simulation",
+    "signingEnabled": false,
+    "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "pool": "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
+    "path": [
+      "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    ],
+    "fromLedger": 6285244,
+    "throughLedger": 6285244,
+    "reserves": [
+      "986470.8770963",
+      "1673885.1506127"
+    ],
+    "quoteLedger": 6285244,
+    "inputTestUSDC": "11.8222093",
+    "outputXLM": "20.0000000"
+  },
+  "rehearsalAccounts": {
+    "fromLedger": 6285234,
+    "throughLedger": 6285234,
+    "ownerType": "classic",
+    "ownerUSDC": "25.0000000",
+    "ownerXLM": "9957.4507441",
+    "ownerShares": "0.0000000",
+    "feeSourceXLM": "10000.0000000"
+  },
+  "notice": "Historical Testnet setup only. The rehearsal owner is a classic test account. The fee source is independently funded. No combined join, phone signature or fee payment by this source has been tested."
+}
