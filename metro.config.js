@@ -1,6 +1,11 @@
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
+// Never resolve the standalone Testnet workspace into the public preview.
+config.resolver.blockList = [
+  ...[config.resolver.blockList].flat().filter(Boolean),
+  /(?:^|[\\/])pilot[\\/]/,
+];
 const enhance = config.server.enhanceMiddleware;
 
 // Let Expo's browser preview use the same waitlist as the native clients.

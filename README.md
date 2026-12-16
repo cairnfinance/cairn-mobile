@@ -22,3 +22,7 @@ For a browser preview use `npm run web`, or open the HTTP address of the running
 For a selected whole-share count, multiply each reserve by the count and divide by the basket’s total shares. The three fixtures have exact hundredths per share. The sample calculations are local illustrations and never query a wallet or a market price.
 
 The Everyday example and Cairn logo follow the existing Cairn landing site. The two other reserve sets are illustrative. The app bundles the brand fonts and art for the preview.
+
+## Developer pilot
+
+The [standalone pilot](pilot/README.md) has its own dependencies and tests. It is excluded from the sample app and its release bundle.
