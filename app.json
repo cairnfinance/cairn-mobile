@@ -12,7 +12,12 @@
       "bundleIdentifier": "xyz.cairnfinance.mobile"
     },
     "android": {
-      "package": "xyz.cairnfinance.mobile"
+      "package": "xyz.cairnfinance.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2E50BF"
+      }
     },
     "web": {
       "bundler": "metro",

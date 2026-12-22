@@ -22,6 +22,7 @@ export async function updateWaitlist(data: RequestData) {
   const timer = setTimeout(() => controller.abort(), 12000);
   const endpoint =
     process.env.EXPO_OS === 'web' ? '/api/waitlist' : 'https://cairnfinance.xyz/api/waitlist';
+  let message = 'We couldn’t confirm your request. Check your connection and try again.';
   try {
     const response = await fetch(endpoint, {
       method: joining ? 'POST' : 'DELETE',
@@ -35,10 +36,12 @@ export async function updateWaitlist(data: RequestData) {
     });
     const result = await response.json();
     if (response.ok && result?.ok === true) return;
+    // The service explains what went wrong, such as signups being unavailable.
+    if (!response.ok && typeof result?.error === 'string') message = result.error;
   } catch {
     // A timeout may happen after the server writes the record. Retrying is safe.
   } finally {
     clearTimeout(timer);
   }
-  throw new Error('We couldn’t confirm your request. Check your connection and try again.');
+  throw new Error(message);
 }

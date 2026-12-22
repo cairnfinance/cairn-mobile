@@ -48,7 +48,7 @@ export function Learn({ explore }: { explore: () => void }) {
           <View key={question} style={{ borderTopColor: colors.line, borderTopWidth: i ? 1 : 0 }}>
             <Tap
               style={[s.between, { minHeight: 56, paddingVertical: 12 }]}
-              accessibilityState={{ expanded: open === i }}
+              aria-expanded={open === i}
               onPress={() => setOpen(open === i ? null : i)}
             >
               <Text style={[s.bold, { flex: 1 }]}>{question}</Text>

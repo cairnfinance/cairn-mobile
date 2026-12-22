@@ -39,6 +39,12 @@ test('waitlist requires consent and sends only the needed fields, including on r
   ]);
 });
 
+test('an explained failure shows the reason from the service', async (t) => {
+  const reason = 'Signups are temporarily unavailable. Please try again later.';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: reason }, { status: 503 }));
+  await assert.rejects(updateWaitlist({ action: 'remove', email: 'sample@example.org' }), { message: reason });
+});
+
 test('rejected, malformed and disconnected responses never confirm signup', async (t) => {
   const join = {
     action: 'join',

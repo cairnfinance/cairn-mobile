@@ -17,7 +17,7 @@ function Consent({
   return (
     <Tap
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       accessibilityLabel={text}
       disabled={disabled}
       onPress={toggle}
@@ -114,7 +114,7 @@ export function Waitlist() {
               keyboardType="email-address"
               inputMode="email"
               placeholder="you@example.com"
-              placeholderTextColor="#747F99"
+              placeholderTextColor={colors.muted}
               style={styles.input}
               value={email}
               maxLength={254}

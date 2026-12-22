@@ -55,7 +55,7 @@ function BasketPicker({ basket, choose }: Pick<Props, 'basket' | 'choose'>) {
           <Tap
             key={item.name}
             accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             style={[s.between, styles.option, selected && styles.selected]}
             onPress={() => choose(item)}
           >
@@ -129,7 +129,7 @@ export function Explore({ basket, choose, input, setInput }: Props) {
     <View>
       <View style={[styles.cover, width < 355 && { paddingHorizontal: 16 }]}>
         <Image
-          source={require('../assets/cairn.png')}
+          source={require('../assets/cairn.webp')}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           contentPosition={{ left: '75%', top: '50%' }}
@@ -162,7 +162,9 @@ export function Explore({ basket, choose, input, setInput }: Props) {
         </Tap>
       </View>
       <View style={styles.headingRow}>
-        <Text style={s.heading}>Share calculator</Text>
+        <Text accessibilityRole="header" aria-level={2} style={s.heading}>
+          Share calculator
+        </Text>
         <Tap
           style={styles.max}
           onPress={() => change(basket.supply)}
@@ -190,6 +192,7 @@ export function Explore({ basket, choose, input, setInput }: Props) {
               onBlur={() => setEditing(false)}
               keyboardType="number-pad"
               inputMode="numeric"
+              maxLength={3}
               returnKeyType="done"
               selectTextOnFocus
               onSubmitEditing={() => Keyboard.dismiss()}
@@ -218,7 +221,11 @@ export function Explore({ basket, choose, input, setInput }: Props) {
             Enter a whole number from 1 to {basket.supply}.
           </Text>
         )}
-        <View style={styles.presets}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Sample share counts"
+          style={styles.presets}
+        >
           {[1, 3, 10, 25].map((n) => {
             const selected = n === result?.shares;
             return (
@@ -226,8 +233,9 @@ export function Explore({ basket, choose, input, setInput }: Props) {
                 key={n}
                 onPress={() => change(n)}
                 hitSlop={4}
+                accessibilityRole="radio"
                 accessibilityLabel={shareLabel(n)}
-                accessibilityState={{ selected }}
+                aria-checked={selected}
                 style={[styles.preset, selected && styles.selected]}
               >
                 <Text
@@ -259,7 +267,8 @@ export function Explore({ basket, choose, input, setInput }: Props) {
             basket={basket}
             choose={(item) => {
               choose(item);
-              if (!result || result.shares > item.supply) setInput('3');
+              // Keep the chosen count when switching, up to what the new basket has.
+              setInput(String(Math.min(result?.shares ?? 3, item.supply)));
               close();
             }}
           />

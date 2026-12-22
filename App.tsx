@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
@@ -36,6 +37,16 @@ export default function App() {
     DMBold: DMSans_700Bold,
     Fraunces: Fraunces_600SemiBold,
   });
+  if (!ready && !error) return <ActivityIndicator style={styles.app} color={colors.blue} />;
+  return (
+    <SafeAreaProvider>
+      <Shell />
+    </SafeAreaProvider>
+  );
+}
+
+function Shell() {
+  const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page>('Explore');
   const [basket, choose] = useState(baskets[0]);
   const [input, setInput] = useState('3');
@@ -45,9 +56,17 @@ export default function App() {
     setAbout(false);
     setPage(next);
   }
-  if (!ready && !error) return <ActivityIndicator style={styles.app} color={colors.blue} />;
+  // Android's back button returns to the first tab before it leaves the app.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || page === 'Explore') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPage('Explore');
+      return true;
+    });
+    return () => back.remove();
+  }, [page]);
   return (
-    <SafeAreaProvider>
+    <>
       <StatusBar style="dark" />
       <SafeAreaView style={styles.app} edges={['top', 'left', 'right']}>
         <View style={styles.container}>
@@ -68,7 +87,9 @@ export default function App() {
           </View>
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            // Android draws edge to edge, so the window does not resize for the keyboard.
+            behavior="padding"
+            keyboardVerticalOffset={insets.top}
           >
             {page !== 'Waitlist' && (
               <ScrollView
@@ -107,7 +128,7 @@ export default function App() {
                 <Tap
                   key={label}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected }}
+                  aria-selected={selected}
                   accessibilityLabel={label}
                   style={styles.tab}
                   onPress={() => visit(label)}
@@ -143,7 +164,7 @@ export default function App() {
           </Sheet>
         )}
       </SafeAreaView>
-    </SafeAreaProvider>
+    </>
   );
 }
 
